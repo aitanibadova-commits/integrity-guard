@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, cxx: g++ }
+          - { os: ubuntu-latest, cxx: clang++ }
+          - { os: macos-latest, cxx: clang++ }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          cmake --build build -j
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: End-to-end
+        run: |
+          mkdir -p demo/etc && echo root > demo/etc/passwd && echo ok > demo/etc/hosts
+          export IG_KEY=ci-key-0123456789abcdef
+          ./build/ig init demo/etc -o base.ig -k IG_KEY
+          ./build/ig check demo/etc -b base.ig -k IG_KEY
+          echo evil >> demo/etc/passwd
+          set +e; ./build/ig check demo/etc -b base.ig -k IG_KEY; code=$?; set -e
+          test $code -eq 1
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DIG_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug && cmake --build build -j
+      - run: ./build/ig_tests
