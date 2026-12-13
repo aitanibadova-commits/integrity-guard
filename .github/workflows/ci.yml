@@ -15,7 +15,7 @@ jobs:
           - { os: macos-latest, cxx: clang++ }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: |
           cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
@@ -35,6 +35,6 @@ jobs:
   sanitizers:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cmake -S . -B build -DIG_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug && cmake --build build -j
       - run: ./build/ig_tests
